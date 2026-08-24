@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sudoku Backtracking Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">□</span>
+        <div class="brand-text">
+          <h1>Sudoku Backtracking Visualizer</h1>
+          <p>A step-by-step trace of a recursive backtracking search</p>
+        </div>
+      </div>
+      <div class="engine-tag">
+        <span class="dot" id="engineDot"></span>
+        <span id="engineLabel">engine: idle</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- ============ LEFT: SOURCE + BOARD ============ -->
+    <section class="col col-board">
+
+      <div class="panel source-panel">
+        <div class="panel-head">
+          <span class="panel-title">01 · Puzzle Source</span>
+        </div>
+
+        <div class="tabs" id="sourceTabs">
+          <button class="tab active" data-tab="example">Load Example</button>
+          <button class="tab" data-tab="custom">Enter Your Own</button>
+        </div>
+
+        <div class="tab-panel" id="tab-example">
+          <div class="row-inline">
+            <label class="field">
+              <span>Difficulty</span>
+              <select id="difficultySelect">
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Puzzle</span>
+              <select id="puzzleSelect"></select>
+            </label>
+            <button class="btn btn-primary" id="loadExampleBtn">Load Puzzle</button>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" id="tab-custom">
+          <p class="hint">Click a cell, then type 1–9. Backspace or Delete clears it.</p>
+          <div class="row-inline">
+            <button class="btn" id="clearBoardBtn">Clear Board</button>
+            <button class="btn" id="validateBtn">Validate</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel board-panel">
+        <div class="panel-head">
+          <span class="panel-title">02 · Board</span>
+          <span class="panel-sub" id="statusPill">Status: Idle</span>
+        </div>
+
+        <div id="board" class="sudoku-board" aria-label="Sudoku board"></div>
+
+        <div class="legend">
+          <span class="legend-item"><i class="swatch swatch-original"></i>Original</span>
+          <span class="legend-item"><i class="swatch swatch-algorithm"></i>Algorithm</span>
+          <span class="legend-item"><i class="swatch swatch-current"></i>Current</span>
+          <span class="legend-item"><i class="swatch swatch-backtrack"></i>Backtracking</span>
+        </div>
+
+        <div id="validationMsg" class="validation-msg hidden"></div>
+
+        <div class="controls">
+          <div class="control-row">
+            <button class="btn btn-primary" id="solveBtn">▶ Solve</button>
+            <button class="btn" id="stopBtn" disabled>■ Stop</button>
+            <button class="btn" id="resetBtn">↺ Reset</button>
+          </div>
+          <div class="speed-row">
+            <span class="speed-label">Speed</span>
+            <div class="speed-buttons" id="speedButtons">
+              <button class="speed-btn" data-speed="slow">Slow</button>
+              <button class="speed-btn active" data-speed="medium">Medium</button>
+              <button class="speed-btn" data-speed="fast">Fast</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============ RIGHT: CONSOLE + STATS ============ -->
+    <section class="col col-side">
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">03 · Algorithm State</span>
+        </div>
+        <dl class="state-grid">
+          <div><dt>Algorithm</dt><dd id="stateAlgorithm">Idle</dd></div>
+          <div><dt>Current Cell</dt><dd id="stateCell">—</dd></div>
+          <div><dt>Current Action</dt><dd id="stateAction">Waiting to start</dd></div>
+        </dl>
+        <div class="stats-grid">
+          <div class="stat"><span class="stat-value" id="statSteps">0</span><span class="stat-label">Steps</span></div>
+          <div class="stat"><span class="stat-value" id="statAttempts">0</span><span class="stat-label">Attempts</span></div>
+          <div class="stat"><span class="stat-value" id="statBacktracks">0</span><span class="stat-label">Backtracks</span></div>
+          <div class="stat"><span class="stat-value" id="statFilled">0</span><span class="stat-label">Cells Filled</span></div>
+          <div class="stat"><span class="stat-value" id="statTime">0.0s</span><span class="stat-label">Elapsed</span></div>
+        </div>
+      </div>
+
+      <div class="panel console-panel">
+        <div class="panel-head">
+          <span class="panel-title">04 · Trace Console</span>
+          <button class="btn btn-tiny" id="clearConsoleBtn">Clear</button>
+        </div>
+        <div class="console" id="console"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">05 · How Backtracking Works</span>
+        </div>
+        <p class="explain">
+          The solver scans the grid left to right, row by row. Whenever it
+          reaches an empty cell, it tries the numbers 1–9 in order and
+          checks each one against the row, column, and 3×3 box.
+        </p>
+        <p class="explain">
+          The first valid number is placed, and the search moves on to the
+          next cell. If it ever reaches a cell where none of 1–9 fit, it
+          backtracks: it returns to the previous cell, removes the number
+          that was placed there, and tries the next candidate. This repeats
+          until every cell is filled or every possibility is exhausted.
+        </p>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="footer">
+    Sudoku Backtracking Visualizer — a recursive backtracking algorithm, visualized live
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
